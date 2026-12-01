@@ -1,5 +1,7 @@
+import { UploadHeaders } from '@sharkord/shared';
 import { describe, expect, test } from 'bun:test';
 import { testsBaseUrl } from '../../__tests__/setup';
+import { config } from '../../config';
 import { SERVER_VERSION } from '../../utils/env';
 
 describe('/healthz', () => {
@@ -60,5 +62,52 @@ describe('security and cors headers', () => {
     });
 
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+  });
+
+  test('allows bearer uploads from the configured WebView2 origin', async () => {
+    const origin = 'https://tauri.localhost';
+    const originalOrigins = config.server.allowedOrigins;
+    config.server.allowedOrigins = [origin];
+
+    try {
+      const options = {
+        method: 'OPTIONS',
+        headers: {
+          'Access-Control-Request-Method': 'POST',
+          'Access-Control-Request-Headers': [
+            'authorization',
+            'content-type',
+            UploadHeaders.ORIGINAL_NAME,
+            UploadHeaders.TYPE,
+            UploadHeaders.PURPOSE
+          ].join(',')
+        }
+      };
+      const url = `${testsBaseUrl}/upload`;
+      const [allowed, denied] = await Promise.all([
+        fetch(url, {
+          ...options,
+          headers: { ...options.headers, Origin: origin }
+        }),
+        fetch(url, {
+          ...options,
+          headers: { ...options.headers, Origin: 'https://unexpected.example' }
+        })
+      ]);
+
+      expect(allowed.status).toBe(204);
+      expect(allowed.headers.get('Access-Control-Allow-Origin')).toBe(origin);
+      expect(allowed.headers.get('Access-Control-Allow-Headers')).toContain(
+        'Authorization'
+      );
+      expect(allowed.headers.get('Access-Control-Allow-Methods')).toContain(
+        'POST'
+      );
+      expect(allowed.headers.get('Vary')).toContain('Origin');
+      expect(denied.headers.get('Access-Control-Allow-Origin')).toBeNull();
+      expect(denied.headers.get('Vary')).toContain('Origin');
+    } finally {
+      config.server.allowedOrigins = originalOrigins;
+    }
   });
 });

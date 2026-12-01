@@ -136,16 +136,20 @@ const applyCorsHeaders = (
 
   if (allowedOrigins.includes('*')) {
     res.setHeader('Access-Control-Allow-Origin', '*');
-  } else if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
-    res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+  } else {
     res.setHeader('Vary', 'Origin');
+
+    if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
+      res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+    }
   }
 
   res.setHeader(
     'Access-Control-Allow-Methods',
     supportedHttpMethods.join(', ')
   );
-  res.setHeader('Access-Control-Allow-Headers', '*');
+  // browsers require Authorization to be listed explicitly on upload preflights
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, *');
 };
 
 const getRequestToken = (req: http.IncomingMessage): string | undefined => {
@@ -505,7 +509,13 @@ const sendFile = async (
   const lastModified = stats.mtime.toUTCString();
   const contentType = options.contentType || Bun.file(filePath).type;
   const rangeHeader = req.headers.range;
-  const vary = options.varyAcceptEncoding ? 'Range, Accept-Encoding' : 'Range';
+  const vary = [
+    res.getHeader('Vary'),
+    'Range',
+    options.varyAcceptEncoding ? 'Accept-Encoding' : undefined
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   if (
     !rangeHeader &&

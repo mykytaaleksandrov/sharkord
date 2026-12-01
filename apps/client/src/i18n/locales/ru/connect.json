@@ -1,4 +1,7 @@
 {
+  "tauriInviteLabel": "Ссылка или код приглашения (необязательно)",
+  "tauriInvalidInvite": "Введите код приглашения или ссылку на этот сервер.",
+  "tauriVersionMismatch": "Клиенту {{clientVersion}} нужен сервер той же версии. Версия этого сервера: {{serverVersion}}.",
   "identityLabel": "Логин",
   "tooManyAttempts": "Слишком много попыток. Попробуйте снова позже.",
   "invalidCredentials": "Неверные учётные данные",

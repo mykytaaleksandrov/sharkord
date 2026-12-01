@@ -6,6 +6,7 @@ import {
   setLocalStorageItemAsJSON,
   setLocalStorageItemBool
 } from '@/helpers/storage';
+import { isTauriPrototype } from '@/helpers/tauri-prototype';
 import { i18n } from '@/i18n';
 import {
   MicMode,
@@ -73,7 +74,9 @@ const applyServerBranding = (info: TServerInfo) => {
 export const fetchServerInfo = async (): Promise<TServerInfo | undefined> => {
   try {
     const url = getUrlFromServer();
-    const response = await fetch(`${url}/info`);
+    const response = await fetch(`${url}/info`, {
+      redirect: isTauriPrototype ? 'error' : 'follow'
+    });
 
     if (!response.ok) {
       throw new Error('Failed to fetch server info');

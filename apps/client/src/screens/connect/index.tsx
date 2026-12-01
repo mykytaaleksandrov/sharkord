@@ -16,6 +16,7 @@ import {
 } from '@/helpers/storage';
 import { isTauriPrototype, tauriServerOrigin } from '@/helpers/tauri-prototype';
 import { useForm } from '@/hooks/use-form';
+import { cleanup } from '@/lib/trpc';
 import { getDesktopAddServerLink, PluginSlot, TestId } from '@sharkord/shared';
 import {
   Alert,
@@ -35,17 +36,20 @@ import {
 import { memo, useCallback, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { parseInvite } from './helpers';
 import { useOidcLogin } from './hooks/use-oidc-login';
 
 const Connect = memo(() => {
   const { t } = useTranslation('connect');
-  const { values, errors, r, setErrors, onChange } = useForm<{
+  const { values, errors, r, setError, setErrors, onChange } = useForm<{
     identity: string;
     password: string;
+    invite: string;
     autoLogin: boolean;
   }>({
     identity: getLocalStorageItem(LocalStorageKey.IDENTITY) || '',
     password: '',
+    invite: '',
     autoLogin:
       !isTauriPrototype && getLocalStorageItemBool(LocalStorageKey.AUTO_LOGIN)
   });
@@ -73,15 +77,23 @@ const Connect = memo(() => {
   const startSession = useCallback(
     async (token: string) => {
       setSessionStorageItem(SessionStorageKey.TOKEN, token);
-      setLocalStorageItemBool(LocalStorageKey.AUTO_LOGIN, values.autoLogin);
 
-      if (values.autoLogin) {
-        setLocalStorageItem(LocalStorageKey.AUTO_LOGIN_TOKEN, token);
-      } else {
-        removeLocalStorageItem(LocalStorageKey.AUTO_LOGIN_TOKEN);
+      if (!isTauriPrototype) {
+        setLocalStorageItemBool(LocalStorageKey.AUTO_LOGIN, values.autoLogin);
+
+        if (values.autoLogin) {
+          setLocalStorageItem(LocalStorageKey.AUTO_LOGIN_TOKEN, token);
+        } else {
+          removeLocalStorageItem(LocalStorageKey.AUTO_LOGIN_TOKEN);
+        }
       }
 
-      await connect();
+      try {
+        await connect();
+      } catch (error) {
+        cleanup();
+        throw error;
+      }
     },
     [values.autoLogin]
   );
@@ -89,19 +101,31 @@ const Connect = memo(() => {
   const oidc = useOidcLogin({ onToken: startSession });
 
   const onConnectClick = useCallback(async () => {
+    let invite = inviteCode;
+
+    if (isTauriPrototype && !invite) {
+      try {
+        invite = parseInvite(values.invite, tauriServerOrigin);
+      } catch {
+        setError('invite', t('tauriInvalidInvite'));
+        return;
+      }
+    }
+
     setLoading(true);
 
     try {
       const url = getUrlFromServer();
       const response = await fetch(`${url}/login`, {
         method: 'POST',
+        redirect: isTauriPrototype ? 'error' : 'follow',
         headers: {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           identity: values.identity,
           password: values.password,
-          invite: inviteCode
+          invite
         })
       });
 
@@ -133,6 +157,8 @@ const Connect = memo(() => {
   }, [
     values.identity,
     values.password,
+    values.invite,
+    setError,
     setErrors,
     inviteCode,
     startSession,
@@ -231,6 +257,11 @@ const Connect = memo(() => {
                   data-testid={TestId.CONNECT_PASSWORD_INPUT}
                 />
               </Group>
+              {isTauriPrototype && !inviteCode && (
+                <Group label={t('tauriInviteLabel')}>
+                  <Input {...r('invite')} autoComplete="off" />
+                </Group>
+              )}
             </form>
           )}
 

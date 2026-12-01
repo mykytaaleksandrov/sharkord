@@ -1,5 +1,6 @@
 import type { IRootState } from '@/features/store';
-import { getTRPCClient } from '@/lib/trpc';
+import { logDebug } from '@/helpers/browser-logger';
+import { getTRPCClient, isCurrentTRPCClient } from '@/lib/trpc';
 import type { TConversation, TConversationKey } from '@/types';
 import {
   DEFAULT_MESSAGES_LIMIT,
@@ -12,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { toast } from 'sonner';
 import { getConversationKey } from '../helpers';
+import { useIsConnected } from '../hooks';
 import {
   addMessages,
   setConversationMessages,
@@ -118,11 +120,15 @@ const fetchConversationPage = async (
 ) => {
   const trpcClient = getTRPCClient();
 
-  if (parentMessageId) {
-    return trpcClient.messages.getThread.query({ parentMessageId, ...input });
+  const page = parentMessageId
+    ? await trpcClient.messages.getThread.query({ parentMessageId, ...input })
+    : await trpcClient.messages.get.query({ channelId, ...input });
+
+  if (!isCurrentTRPCClient(trpcClient)) {
+    throw new Error('Connection changed while loading messages');
   }
 
-  return trpcClient.messages.get.query({ channelId, ...input });
+  return page;
 };
 
 // reverse (newest-first -> oldest-first) and store messages
@@ -213,6 +219,7 @@ export const useConversationMessages = (
   );
   const conversationKey = getConversationKey(conversation);
   const messages = useMessagesByConversationKey(conversationKey);
+  const isConnected = useIsConnected();
   const inited = useRef(false);
   const detachedFromPresent = useSelector((state: IRootState) =>
     isConversationDetachedSelector(state, conversationKey)
@@ -233,14 +240,22 @@ export const useConversationMessages = (
   );
 
   const paginated = usePaginatedMessages(messages, fetchPage);
+  const { fetchMessages } = paginated;
 
   useEffect(() => {
+    if (!isConnected) {
+      inited.current = false;
+      return;
+    }
+
     if (inited.current) return;
 
-    paginated.fetchMessages(null);
-
     inited.current = true;
-  }, [paginated]);
+    const request = fetchMessages(null);
+    request.catch((error: unknown) => {
+      logDebug('failed to load conversation history', error);
+    });
+  }, [fetchMessages, isConnected]);
 
   useEffect(() => () => trimConversationMessages(conversation), [conversation]);
 

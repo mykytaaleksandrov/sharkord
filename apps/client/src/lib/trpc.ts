@@ -5,9 +5,11 @@ import {
   cancelReconnect,
   reconnectToServer,
   resetServerState,
-  setDisconnectInfo
+  setDisconnectInfo,
+  stopServerSubscriptions
 } from '@/features/server/actions';
 import { SoundType } from '@/features/server/types';
+import { getWebSocketUrl } from '@/helpers/get-file-url';
 import { suppressOidcAutoRedirect } from '@/helpers/oidc';
 import { playSound } from '@/helpers/sounds';
 import {
@@ -17,7 +19,6 @@ import {
   removeSessionStorageItem,
   SessionStorageKey
 } from '@/helpers/storage';
-import { isTauriPrototype } from '@/helpers/tauri-prototype';
 import { pushVoiceDebugEvent } from '@/helpers/voice-debug';
 import {
   DisconnectCode,
@@ -29,7 +30,6 @@ import type { inferRouterOutputs } from '@trpc/server';
 
 let wsClient: ReturnType<typeof createWSClient> | null = null;
 let trpc: ReturnType<typeof createTRPCProxyClient<AppRouter>> | null = null;
-let currentHost: string | null = null;
 let isCleaningUp = false;
 
 // Firefox fires WebSocket onClose during page refresh; Chrome does not. When navigating away,
@@ -42,15 +42,12 @@ window.addEventListener('beforeunload', () => {
 const isTerminalClose = (code: number) =>
   code === DisconnectCode.KICKED || code === DisconnectCode.BANNED;
 
-const initializeTRPC = (host: string) => {
-  const useSecureSocket =
-    isTauriPrototype || window.location.protocol === 'https:';
-  const protocol = useSecureSocket ? 'wss' : 'ws';
-
-  wsClient = createWSClient({
-    url: `${protocol}://${host}`,
+const initializeTRPC = () => {
+  const url = getWebSocketUrl();
+  const client = createWSClient({
+    url,
     onOpen: () => {
-      pushVoiceDebugEvent('ws', 'websocket open', { host });
+      pushVoiceDebugEvent('ws', 'websocket open', { url });
     },
     onError: (event) => {
       pushVoiceDebugEvent('error', 'websocket error', { type: event?.type });
@@ -72,7 +69,7 @@ const initializeTRPC = (host: string) => {
         isCleaningUp
       });
 
-      if (isNavigatingAway || isCleaningUp) return;
+      if (client !== wsClient || isNavigatingAway || isCleaningUp) return;
 
       if (isTerminalClose(info.code)) {
         cleanup();
@@ -85,12 +82,16 @@ const initializeTRPC = (host: string) => {
         return;
       }
 
+      stopServerSubscriptions();
       closeClient();
       reconnectToServer(info);
     },
     connectionParams: async (): Promise<TConnectionParams> => {
       return {
-        token: getSessionStorageItem(SessionStorageKey.TOKEN) || ''
+        token:
+          client === wsClient
+            ? getSessionStorageItem(SessionStorageKey.TOKEN) || ''
+            : ''
       };
     },
     keepAlive: {
@@ -100,22 +101,15 @@ const initializeTRPC = (host: string) => {
     }
   });
 
+  wsClient = client;
   trpc = createTRPCProxyClient<AppRouter>({
-    links: [wsLink({ client: wsClient })]
+    links: [wsLink({ client })]
   });
-
-  currentHost = host;
 
   return trpc;
 };
 
-const connectToTRPC = (host: string) => {
-  if (trpc && currentHost === host) {
-    return trpc;
-  }
-
-  return initializeTRPC(host);
-};
+const connectToTRPC = () => trpc ?? initializeTRPC();
 
 const getTRPCClient = () => {
   if (!trpc) {
@@ -126,14 +120,19 @@ const getTRPCClient = () => {
 };
 
 const closeClient = () => {
-  if (wsClient) {
-    wsClient.close();
-    wsClient = null;
-  }
-
+  const client = wsClient;
+  wsClient = null;
   trpc = null;
-  currentHost = null;
+
+  const closing = client?.close();
+  closing?.catch((error: unknown) => {
+    pushVoiceDebugEvent('error', 'websocket close failed', {
+      error: String(error)
+    });
+  });
 };
+
+const isCurrentTRPCClient = (client: typeof trpc) => client === trpc;
 
 const cleanup = () => {
   if (isCleaningUp) {
@@ -143,6 +142,7 @@ const cleanup = () => {
   isCleaningUp = true;
 
   cancelReconnect();
+  stopServerSubscriptions();
   closeClient();
 
   // cleanup can be called due to various reasons (manual disconnect, connection error, auto-login failure, etc).
@@ -170,4 +170,10 @@ const cleanup = () => {
 
 export type TRouterOutputs = inferRouterOutputs<AppRouter>;
 
-export { cleanup, connectToTRPC, getTRPCClient, type AppRouter };
+export {
+  cleanup,
+  connectToTRPC,
+  getTRPCClient,
+  isCurrentTRPCClient,
+  type AppRouter
+};

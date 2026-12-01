@@ -1,10 +1,10 @@
 # Sharkord Tauri prototype
 
-This is the Windows x64 Phase 1B shell for one configured Sharkord server. It
+This is the Windows x64 Tauri prototype for one configured Sharkord server. It
 embeds the existing React production client in one WebView2 window and uses the
 stock Sharkord server. The current Electron app remains the fallback. See
 [ADR-001](../../docs/desktop-rust/ADR-001-desktop-runtime.md) and
-[Issue #4](https://github.com/mykytaaleksandrov/sharkord/issues/4).
+[Phase 1C report](../../docs/desktop-rust/PHASE-1C-REPORT.md).
 
 ## Build and run
 
@@ -18,7 +18,9 @@ by Windows. Include the port if it differs from 443. Use a server that matches
 the client build version and permits password login. Include
 `https://tauri.localhost` in its HTTP allowed origins and in any WebSocket
 origin policy at the reverse proxy. Keep the allowed origins needed by the
-hosted client and Electron.
+hosted client and Electron. The
+[trusted HTTPS lab](../../docs/desktop-rust/PHASE-1C-LAB.md) has a production
+server setup and a packaged two-client smoke test.
 
 ```powershell
 bun install --frozen-lockfile
@@ -29,29 +31,34 @@ bun apps/desktop-tauri/build.ts
 
 The executable embeds `apps/desktop-tauri/dist`. It serves the entry at
 `https://tauri.localhost/`. Development builds use the same bundle workflow.
-There is no Vite dev-server origin in the shell. Rebuild to change servers.
+There is no Vite dev-server origin in the shell. Rebuild to change servers. Sign
+in with an existing account or paste a code or an invite link for the configured
+server. A server password prompt appears separately when required.
 
 ## Trust boundary
 
 - The only custom Tauri command, `set_window_title`, is granted to the local
-  `main` webview. Rust rechecks the current URL and label. The command accepts
-  a nonblank title of at most 256 UTF-8 bytes, rejects control characters and
-  bidi overrides, and keeps a fixed application prefix. The typed adapter
-  leaves Electron's versioned bridge negotiation intact.
+  `main` webview. Rust rechecks the current URL and label. The command accepts a
+  nonblank title of at most 256 UTF-8 bytes, rejects control characters and bidi
+  overrides, and keeps a fixed application prefix. The typed adapter leaves
+  Electron's versioned bridge negotiation intact.
 - The enforced CSP permits bundled scripts and local WebAssembly. Cached blob
   worklet modules use their bundled URLs in this build. The CSP grants the
   configured host HTTPS and WSS connections and HTTPS image and media loads.
   Pre-login discovery, join and refresh component imports, and settings-tab
   imports are disabled in the Tauri bundle. The server continues to run its
   existing plugins and enforce its permissions.
-- The shell restricts top-level navigation to its bundled entry and denies
-  popups and downloads. It grants no native shell, filesystem, opener or other
-  Tauri plugin. New camera and microphone requests use WebView2 consent. Other
-  browser permission requests are denied.
+- Top-level navigation stays on the bundled entry. Attachment cards and search
+  results fetch the server's file URL and save a local blob through WebView2
+  using its default download destination. The shell denies remote downloads and
+  popups. The bundle receives no native shell, filesystem or opener permission.
+  Camera and microphone requests follow WebView2 consent. The shell denies other
+  browser permission requests.
 - The WebView2 profile lives under
-  `%LOCALAPPDATA%\com.sharkord.tauri-prototype.<origin-hash>\WebView2`.
-  Electron's server profiles are separate. This shell requires password sign-in
-  after restart or reload. OIDC and remember-me are deferred.
+  `%LOCALAPPDATA%\com.sharkord.tauri-prototype.<origin-hash>\WebView2`. The
+  active token lives in renderer memory. Restart, reload and disconnect require
+  a fresh sign-in. An interrupted connection can reuse its valid token.
+  OIDC-only deployments and remember-me are deferred.
 
 ## Verification and fallback
 
@@ -74,7 +81,8 @@ Verify that a remote module is refused by CSP and an external link leaves the
 Tauri window at its local origin. With a test account, confirm that a server
 version mismatch offers the Electron fallback.
 
-To fall back, close the prototype, open the existing Sharkord Electron app,
-add the configured server origin, and sign in there. This prototype covers the
-host and its trust boundary. Full client/server pairing, attachment flows,
-hardware media validation, signing, and installer delivery are subsequent work.
+On a version mismatch, close Tauri, open the existing Sharkord Electron app, add
+the same HTTPS origin, and sign in. Electron loads the UI served by that
+deployment. The application version check is independent of the Electron bridge
+version. Hardware media validation, signing and installer delivery remain
+subsequent work.

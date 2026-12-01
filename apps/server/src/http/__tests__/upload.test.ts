@@ -101,6 +101,33 @@ describe('/upload', () => {
     expect(data.errors[UploadHeaders.ORIGINAL_NAME]).toBeDefined();
   });
 
+  test('accepts bearer authentication without a legacy token header', async () => {
+    const file = getMockFile('Sharkord Tauri upload');
+    const headers = {
+      'Content-Type': 'application/octet-stream',
+      [UploadHeaders.ORIGINAL_NAME]: file.name,
+      [UploadHeaders.TYPE]: file.type
+    };
+    const [allowed, rejected] = await Promise.all([
+      fetch(`${testsBaseUrl}/upload`, {
+        method: 'POST',
+        body: file,
+        headers: { ...headers, Authorization: `Bearer ${token}` }
+      }),
+      fetch(`${testsBaseUrl}/upload`, {
+        method: 'POST',
+        body: file,
+        headers: { ...headers, Authorization: 'Bearer invalid-token' }
+      })
+    ]);
+
+    expect(allowed.status).toBe(200);
+    const data = (await allowed.json()) as TTempFile;
+    expect(data.originalName).toBe(file.name);
+    expect(data.userId).toBe(1);
+    expect(rejected.status).toBe(401);
+  });
+
   test('should reject uploads from a banned user', async () => {
     const response = await login('testuser', 'password123');
     const data: any = await response.json();

@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use tauri::{
-    webview::{NewWindowResponse, PermissionKind, PermissionResponse},
+    webview::{DownloadEvent, NewWindowResponse, PermissionKind, PermissionResponse},
     Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
 
@@ -16,6 +16,11 @@ fn is_local_app_page(url: &Url) -> bool {
         && url.username().is_empty()
         && url.password().is_none()
         && matches!(url.path(), "/" | "/index.html")
+}
+
+fn is_local_attachment_blob(url: &Url) -> bool {
+    // allow the local bundle to save fetched attachments through WebView2
+    url.scheme() == "blob" && url.origin().ascii_serialization() == "https://tauri.localhost"
 }
 
 fn is_valid_title(title: &str) -> bool {
@@ -63,8 +68,13 @@ fn main() {
                     }
                     _ => PermissionResponse::Deny,
                 })
-                .on_download(|_, event| {
-                    !matches!(event, tauri::webview::DownloadEvent::Requested { .. })
+                .on_download(|webview, event| {
+                    if let DownloadEvent::Requested { url, .. } = event {
+                        return webview.url().is_ok_and(|page| is_local_app_page(&page))
+                            && is_local_attachment_blob(&url);
+                    }
+
+                    true
                 })
                 .build()?;
 
@@ -100,6 +110,29 @@ mod tests {
             "about:blank",
         ] {
             assert!(!is_local_app_page(&Url::parse(url).unwrap()), "{url}");
+        }
+    }
+
+    #[test]
+    fn downloads_only_allow_local_blobs() {
+        let local = Url::parse("blob:https://tauri.localhost/attachment").unwrap();
+        assert!(is_local_attachment_blob(&local));
+        assert!(!is_local_app_page(&local));
+
+        for url in [
+            "https://tauri.localhost/index.html",
+            "https://sharkord.example/public/file",
+            "blob:http://tauri.localhost/attachment",
+            "blob:https://tauri.localhost:8443/attachment",
+            "blob:https://tauri.localhost.example/attachment",
+            "blob:null/attachment",
+            "data:text/plain,attachment",
+            "file:///attachment",
+        ] {
+            assert!(
+                !is_local_attachment_blob(&Url::parse(url).unwrap()),
+                "{url}"
+            );
         }
     }
 

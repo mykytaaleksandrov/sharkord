@@ -1,4 +1,7 @@
 {
+  "tauriInviteLabel": "Link ou código de convite (opcional)",
+  "tauriInvalidInvite": "Insira um código de convite ou um link para este servidor.",
+  "tauriVersionMismatch": "O cliente {{clientVersion}} exige um servidor com a mesma versão. Este servidor usa a versão {{serverVersion}}.",
   "identityLabel": "Identidade",
   "tooManyAttempts": "Muitas tentativas. Tente novamente mais tarde.",
   "invalidCredentials": "Credenciais inválidas",

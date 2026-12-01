@@ -1,4 +1,7 @@
 {
+  "tauriInviteLabel": "Davet bağlantısı veya kodu (isteğe bağlı)",
+  "tauriInvalidInvite": "Bir davet kodu veya bu sunucuya ait bir bağlantı girin.",
+  "tauriVersionMismatch": "{{clientVersion}} sürümündeki istemci aynı sürümde bir sunucu gerektirir. Bu sunucu {{serverVersion}} sürümünü kullanıyor.",
   "identityLabel": "Kimlik",
   "tooManyAttempts": "Çok fazla deneme yapıldı. Lütfen daha sonra tekrar deneyin.",
   "invalidCredentials": "Geçersiz kimlik bilgileri",

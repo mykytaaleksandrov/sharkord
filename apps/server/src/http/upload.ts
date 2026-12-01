@@ -17,6 +17,7 @@ import { logger } from '../logger';
 import { createRateLimiter } from '../utils/rate-limiters/rate-limiter';
 import {
   enforceHttpRateLimit,
+  getRequestToken,
   sanitizeFileName,
   sendJsonError
 } from './helpers';
@@ -52,7 +53,11 @@ const uploadFileRouteHandler = async (
     return;
   }
 
-  const parsedHeaders = zHeaders.parse(req.headers);
+  const parsedHeaders = zHeaders.parse({
+    ...req.headers,
+    [UploadHeaders.TOKEN]:
+      getRequestToken(req) ?? req.headers[UploadHeaders.TOKEN]
+  });
 
   const [token, rawOriginalName, contentLength, purpose] = [
     parsedHeaders[UploadHeaders.TOKEN],

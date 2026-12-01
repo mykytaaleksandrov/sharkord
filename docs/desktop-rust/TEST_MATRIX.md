@@ -55,3 +55,7 @@ Use the same repeatable scene and hardware for game alone, Electron and Tauri. W
 For each run retain requested constraints, actual track settings, sender outbound-rtp, receiver inbound-rtp, codecId mapping and selected candidate-pair stats, sampled at the same interval (e.g. one second). Compute bitrate as eight times the byte delta divided by elapsed seconds. Report median and p95 for frame times, RTT, jitter and resource samples, plus receiver fps distribution and duration at target. Match encoderImplementation when exposed to GPU video-engine counters. Report hardware encode as unknown if attribution is inconclusive. Use whole application process trees for memory with the same working-set definition for both shells. Record end-to-end A/V offset from a visible/audible cue at the receiver. [Existing stats hook](../../apps/client/src/components/voice-provider/hooks/use-transport-stats.ts) · [WebRTC Statistics](https://www.w3.org/TR/webrtc-stats/)
 
 Phase 1 requires a real two-client packaged Windows run. A row can pass only with observed evidence for its stated acceptance criteria. Missing game audio, recurrent capture loss, untrusted native access or missing hardware evidence leaves the shipping choice open. [Phase 1 decision](ROADMAP.md)
+
+Phase 1C records the packaged HTTPS/WSS results and separates loopback from
+physical hardware coverage. [Phase 1C report](PHASE-1C-REPORT.md) ·
+[Trusted HTTPS lab](PHASE-1C-LAB.md)

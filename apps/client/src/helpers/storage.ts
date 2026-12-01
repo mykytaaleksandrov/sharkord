@@ -1,3 +1,5 @@
+import { isTauriPrototype } from './tauri-prototype';
+
 export enum LocalStorageKey {
   IDENTITY = 'sharkord-identity',
   VITE_UI_THEME = 'vite-ui-theme',
@@ -55,6 +57,8 @@ export enum SessionStorageKey {
   OIDC_NO_AUTO_REDIRECT = 'sharkord-oidc-no-auto-redirect',
   STALE_CHUNK_RELOAD_AT = 'sharkord-stale-chunk-reload-at'
 }
+
+let tauriSessionToken: string | null = null;
 
 // librewolf and firefox private mode throw SecurityError when privacy hardening
 // blocks storage access, so every read/write has to survive the storage being gone
@@ -157,14 +161,28 @@ const removeLocalStorageItem = (key: LocalStorageKey): void => {
 };
 
 const getSessionStorageItem = (key: SessionStorageKey): string | null => {
+  if (isTauriPrototype && key === SessionStorageKey.TOKEN) {
+    return tauriSessionToken;
+  }
+
   return readItem('session', key);
 };
 
 const setSessionStorageItem = (key: SessionStorageKey, value: string): void => {
+  if (isTauriPrototype && key === SessionStorageKey.TOKEN) {
+    tauriSessionToken = value;
+    return;
+  }
+
   writeItem('session', key, value);
 };
 
 const removeSessionStorageItem = (key: SessionStorageKey): void => {
+  if (isTauriPrototype && key === SessionStorageKey.TOKEN) {
+    tauriSessionToken = null;
+    return;
+  }
+
   deleteItem('session', key);
 };
 

@@ -1,5 +1,6 @@
 import { RelativeTime } from '@/components/relative-time';
 import { getFileUrl } from '@/helpers/get-file-url';
+import { useAttachmentDownload } from '@/hooks/use-attachment-download';
 import type { TMessageJumpToTarget } from '@/types';
 import { Button } from '@sharkord/ui';
 import { FileText, Hash } from 'lucide-react';
@@ -13,6 +14,7 @@ type TSearchResultFileCardProps = {
 
 const SearchResultFileCard = memo(
   ({ result, onJump }: TSearchResultFileCardProps) => {
+    const onDownload = useAttachmentDownload(result.file.originalName);
     const handleJump = useCallback(() => {
       onJump({
         channelId: result.channelId,
@@ -29,6 +31,7 @@ const SearchResultFileCard = memo(
             href={getFileUrl(result.file)}
             target="_blank"
             rel="noreferrer"
+            onClick={onDownload}
             className="min-w-0 flex-1 truncate text-sm font-medium text-foreground hover:underline"
           >
             {result.file.originalName}

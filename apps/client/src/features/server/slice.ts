@@ -234,6 +234,13 @@ export const serverSlice = createSlice({
         pluginsMetadata: TPluginMetadata[];
       }>
     ) => {
+      if (state.reconnect) {
+        // messages and typing events may have changed while the socket was down
+        state.messagesMap = {};
+        state.detachedConversations = {};
+        state.typingMap = {};
+      }
+
       state.connected = true;
       state.reconnect = null;
       state.categories = action.payload.categories;

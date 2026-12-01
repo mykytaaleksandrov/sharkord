@@ -1,4 +1,7 @@
 {
+  "tauriInviteLabel": "Odkaz nebo kód pozvánky (volitelné)",
+  "tauriInvalidInvite": "Zadejte kód pozvánky nebo odkaz na tento server.",
+  "tauriVersionMismatch": "Klient {{clientVersion}} vyžaduje stejnou verzi serveru. Tento server má verzi {{serverVersion}}.",
   "identityLabel": "Identita",
   "tooManyAttempts": "Příliš mnoho pokusů. Zkuste to prosím znovu později.",
   "invalidCredentials": "Nesprávné přihlašovací údaje",

@@ -1,20 +1,6 @@
 import type { TFile } from '@sharkord/shared';
 import { tauriServerOrigin } from './tauri-prototype';
 
-const getHostFromServer = () => {
-  if (tauriServerOrigin) {
-    const { host } = new URL(tauriServerOrigin);
-
-    return host;
-  }
-
-  if (import.meta.env.MODE === 'development') {
-    return 'localhost:4991';
-  }
-
-  return window.location.host;
-};
-
 const getUrlFromServer = () => {
   if (tauriServerOrigin) return tauriServerOrigin;
 
@@ -22,12 +8,16 @@ const getUrlFromServer = () => {
     return 'http://localhost:4991';
   }
 
-  const host = window.location.host;
-  const currentProtocol = window.location.protocol;
+  return window.location.origin;
+};
 
-  const finalUrl = `${currentProtocol}//${host}`;
+const getWebSocketUrl = () => {
+  const server = getUrlFromServer();
+  const url = new URL(server);
 
-  return finalUrl;
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+
+  return url.origin;
 };
 
 const getFileUrl = (file: TFile | undefined | null) => {
@@ -54,4 +44,4 @@ const resolveServerUrl = (url: string) => {
   return `${getUrlFromServer()}${url}`;
 };
 
-export { getFileUrl, getHostFromServer, getUrlFromServer, resolveServerUrl };
+export { getFileUrl, getUrlFromServer, getWebSocketUrl, resolveServerUrl };

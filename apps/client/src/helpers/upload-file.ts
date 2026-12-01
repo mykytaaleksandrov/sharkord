@@ -3,6 +3,7 @@ import i18next from 'i18next';
 import { toast } from 'sonner';
 import { getUrlFromServer } from './get-file-url';
 import { getSessionStorageItem, SessionStorageKey } from './storage';
+import { isTauriPrototype } from './tauri-prototype';
 
 // an http header cannot carry anything outside latin-1: setRequestHeader throws on cjk and
 // cyrillic names, and latin-1 accents survive only by accident. the server decodes this
@@ -45,10 +46,14 @@ const uploadFile = async (file: File, options?: TUploadFileOptions) => {
       UploadHeaders.ORIGINAL_NAME,
       encodeFileName(file.name)
     );
-    xhr.setRequestHeader(
-      UploadHeaders.TOKEN,
-      getSessionStorageItem(SessionStorageKey.TOKEN) ?? ''
-    );
+    const token = getSessionStorageItem(SessionStorageKey.TOKEN) ?? '';
+
+    if (isTauriPrototype) {
+      // browsers strip Authorization on cross-origin redirects
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    } else {
+      xhr.setRequestHeader(UploadHeaders.TOKEN, token);
+    }
 
     if (options?.purpose) {
       xhr.setRequestHeader(UploadHeaders.PURPOSE, options.purpose);

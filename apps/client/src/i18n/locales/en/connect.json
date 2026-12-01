@@ -1,4 +1,7 @@
 {
+  "tauriInviteLabel": "Invite link or code (optional)",
+  "tauriInvalidInvite": "Enter an invite code or a link to this server.",
+  "tauriVersionMismatch": "Client {{clientVersion}} requires a matching server. This server is {{serverVersion}}.",
   "identityLabel": "Identity",
   "tooManyAttempts": "Too many attempts. Please try again later.",
   "invalidCredentials": "Invalid credentials",

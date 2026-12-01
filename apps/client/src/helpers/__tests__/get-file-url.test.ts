@@ -1,6 +1,6 @@
 import type { TFile } from '@sharkord/shared';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { getFileUrl } from '../get-file-url';
+import { getFileUrl, getWebSocketUrl, resolveServerUrl } from '../get-file-url';
 
 const getFile = (name: string, accessToken?: string): TFile =>
   ({
@@ -12,7 +12,7 @@ const getFile = (name: string, accessToken?: string): TFile =>
 describe('getFileUrl', () => {
   beforeAll(() => {
     globalThis.window = {
-      location: { host: 'chat.example.com', protocol: 'https:' }
+      location: { origin: 'https://chat.example.com:8443' }
     } as never;
   });
 
@@ -46,5 +46,12 @@ describe('getFileUrl', () => {
 
     expect(url.searchParams.get('accessToken')).toBe('abc123');
     expect(url.searchParams.get('expires')).toBe('1700000000000');
+  });
+
+  test('resolves server-relative media and derives the socket from the same origin', () => {
+    expect(resolveServerUrl('/media-proxy?value=1')).toBe(
+      'https://chat.example.com:8443/media-proxy?value=1'
+    );
+    expect(getWebSocketUrl()).toBe('wss://chat.example.com:8443');
   });
 });

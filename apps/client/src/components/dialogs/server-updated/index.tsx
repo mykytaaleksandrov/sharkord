@@ -12,34 +12,45 @@ import { memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TDialogBaseProps } from '../types';
 
-const ServerUpdatedDialog = memo(({ isOpen }: TDialogBaseProps) => {
-  const { t } = useTranslation(['dialogs', 'connect']);
+type TServerUpdatedDialogProps = TDialogBaseProps & { serverVersion: string };
 
-  const handleRefresh = useCallback(() => {
-    window.location.reload();
-  }, []);
+const ServerUpdatedDialog = memo(
+  ({ isOpen, serverVersion }: TServerUpdatedDialogProps) => {
+    const { t } = useTranslation(['dialogs', 'connect']);
 
-  return (
-    <AlertDialog open={isOpen}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('serverUpdatedTitle')}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {isTauriPrototype
-              ? t('connect:tauriFallback', { server: tauriServerOrigin })
-              : t('serverUpdatedMsg')}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {!isTauriPrototype && (
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={handleRefresh}>
-              {t('serverUpdatedRefresh')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        )}
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-});
+    const handleRefresh = useCallback(() => {
+      window.location.reload();
+    }, []);
+
+    return (
+      <AlertDialog open={isOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {isTauriPrototype
+                ? t('connect:tauriVersionMismatch', {
+                    clientVersion: VITE_APP_VERSION,
+                    serverVersion
+                  })
+                : t('serverUpdatedTitle')}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {isTauriPrototype
+                ? t('connect:tauriFallback', { server: tauriServerOrigin })
+                : t('serverUpdatedMsg')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {!isTauriPrototype && (
+            <AlertDialogFooter>
+              <AlertDialogAction onClick={handleRefresh}>
+                {t('serverUpdatedRefresh')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          )}
+        </AlertDialogContent>
+      </AlertDialog>
+    );
+  }
+);
 
 export { ServerUpdatedDialog };

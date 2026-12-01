@@ -1,10 +1,15 @@
 import { Dialog } from '@/components/dialogs/dialogs';
 import { logDebug } from '@/helpers/browser-logger';
-import { getHostFromServer } from '@/helpers/get-file-url';
 import { playSound } from '@/helpers/sounds';
+import { isTauriPrototype } from '@/helpers/tauri-prototype';
 import { pushVoiceDebugEvent } from '@/helpers/voice-debug';
 import { i18n } from '@/i18n';
-import { cleanup, connectToTRPC, getTRPCClient } from '@/lib/trpc';
+import {
+  cleanup,
+  connectToTRPC,
+  getTRPCClient,
+  isCurrentTRPCClient
+} from '@/lib/trpc';
 import type { TMessageJumpToTarget } from '@/types';
 import {
   type TLocale,
@@ -29,7 +34,11 @@ import {
   setPluginCommands,
   setPluginComponents
 } from './plugins/actions';
-import { connectedSelector, infoSelector } from './selectors';
+import {
+  connectedSelector,
+  infoSelector,
+  reconnectSelector
+} from './selectors';
 import { serverSliceActions } from './slice';
 import { SoundType, type TDisconnectInfo } from './types';
 
@@ -82,14 +91,17 @@ export const connect = async () => {
 
   const { serverId } = info;
 
-  const host = getHostFromServer();
-  const trpc = await connectToTRPC(host);
+  const trpc = connectToTRPC();
 
   const { hasPassword, handshakeHash, serverVersion } =
     await trpc.others.handshake.query();
 
+  if (!isCurrentTRPCClient(trpc)) return;
+
   if (!import.meta.env.DEV && serverVersion !== VITE_APP_VERSION) {
-    openDialog(Dialog.SERVER_UPDATED);
+    if (isTauriPrototype) cleanup();
+
+    openDialog(Dialog.SERVER_UPDATED, { serverVersion });
     return;
   }
 
@@ -119,23 +131,34 @@ export const joinServer = async (handshakeHash: string, password?: string) => {
 
   const { initSubscriptions } = await import('./subscriptions');
 
-  try {
-    unsubscribeFromServer?.();
-  } catch (error) {
-    logDebug('failed to unsubscribe stale subscriptions', error);
+  if (!isCurrentTRPCClient(trpc)) {
+    return { showWelcomeDialog: false };
   }
 
-  unsubscribeFromServer = initSubscriptions();
-
+  const state = store.getState();
+  const reconnect = reconnectSelector(state);
+  cancelReconnect();
   store.dispatch(serverSliceActions.setInitialData(data));
+  stopServerSubscriptions();
+  unsubscribeFromServer = initSubscriptions();
 
   startFileTokenRefresh();
   setPluginCommands(data.commands);
   setPluginCapabilityAccess(data.pluginCapabilityAccess);
 
+  if (reconnect) {
+    playSound(SoundType.SERVER_RECONNECTED);
+
+    const currentState = store.getState();
+    pushVoiceDebugEvent('ws', 'reconnected', {
+      voiceChannelId: currentVoiceChannelIdSelector(currentState)
+    });
+  }
+
   const components = await processPluginComponents(
     data.pluginIdsWithComponents
   );
+  if (!isCurrentTRPCClient(trpc)) return { showWelcomeDialog: false };
 
   setPluginComponents(components);
 
@@ -144,11 +167,20 @@ export const joinServer = async (handshakeHash: string, password?: string) => {
   };
 };
 
-export const disconnectFromServer = () => {
+export const stopServerSubscriptions = () => {
   stopFileTokenRefresh();
-  cleanup();
-  unsubscribeFromServer?.();
+
+  const unsubscribe = unsubscribeFromServer;
+  unsubscribeFromServer = null;
+
+  try {
+    unsubscribe?.();
+  } catch (error) {
+    logDebug('failed to unsubscribe stale subscriptions', error);
+  }
 };
+
+export const disconnectFromServer = () => cleanup();
 
 const RECONNECT_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 8_000];
 
@@ -223,6 +255,7 @@ export const reconnectToServer = (info: TDisconnectInfo) => {
 
   reconnectTimer = setTimeout(async () => {
     reconnectTimer = null;
+    const attempt = reconnectAttempt;
 
     store.dispatch(
       serverSliceActions.setReconnect({
@@ -236,13 +269,9 @@ export const reconnectToServer = (info: TDisconnectInfo) => {
       // connect() opens the password dialog instead of joining when the server asks for one,
       // so reconnecting stays true until setInitialData clears it
       await connect();
-      cancelReconnect();
-      playSound(SoundType.SERVER_RECONNECTED);
-
-      pushVoiceDebugEvent('ws', 'reconnected', {
-        voiceChannelId: currentVoiceChannelIdSelector(store.getState())
-      });
     } catch (error) {
+      if (attempt !== reconnectAttempt) return;
+
       logDebug('reconnect attempt failed', error);
 
       pushVoiceDebugEvent('error', 'reconnect attempt failed', {
