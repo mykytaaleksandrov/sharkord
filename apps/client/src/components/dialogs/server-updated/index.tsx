@@ -1,3 +1,4 @@
+import { isTauriPrototype, tauriServerOrigin } from '@/helpers/tauri-prototype';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import type { TDialogBaseProps } from '../types';
 
 const ServerUpdatedDialog = memo(({ isOpen }: TDialogBaseProps) => {
-  const { t } = useTranslation('dialogs');
+  const { t } = useTranslation(['dialogs', 'connect']);
 
   const handleRefresh = useCallback(() => {
     window.location.reload();
@@ -24,14 +25,18 @@ const ServerUpdatedDialog = memo(({ isOpen }: TDialogBaseProps) => {
         <AlertDialogHeader>
           <AlertDialogTitle>{t('serverUpdatedTitle')}</AlertDialogTitle>
           <AlertDialogDescription>
-            {t('serverUpdatedMsg')}
+            {isTauriPrototype
+              ? t('connect:tauriFallback', { server: tauriServerOrigin })
+              : t('serverUpdatedMsg')}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogAction onClick={handleRefresh}>
-            {t('serverUpdatedRefresh')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
+        {!isTauriPrototype && (
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={handleRefresh}>
+              {t('serverUpdatedRefresh')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        )}
       </AlertDialogContent>
     </AlertDialog>
   );

@@ -1,6 +1,7 @@
 import { useInfo } from '@/features/server/hooks';
 import { getUrlFromServer } from '@/helpers/get-file-url';
 import { getOidcHandoffCode, startOidcLogin } from '@/helpers/oidc';
+import { isTauriPrototype } from '@/helpers/tauri-prototype';
 import { useStrictEffect } from '@/hooks/use-strict-effect';
 import { OidcError } from '@sharkord/shared';
 import { useCallback, useState } from 'react';
@@ -19,7 +20,7 @@ const useOidcLogin = ({ onToken }: TUseOidcLoginOptions) => {
   const info = useInfo();
 
   const [isCompleting, setIsCompleting] = useState(
-    () => !!getOidcHandoffCode()
+    () => !isTauriPrototype && !!getOidcHandoffCode()
   );
 
   const exchangeCode = useCallback(
@@ -48,6 +49,8 @@ const useOidcLogin = ({ onToken }: TUseOidcLoginOptions) => {
   );
 
   useStrictEffect(() => {
+    if (isTauriPrototype) return;
+
     const code = getOidcHandoffCode();
     const error = getOidcError();
 
@@ -69,7 +72,7 @@ const useOidcLogin = ({ onToken }: TUseOidcLoginOptions) => {
 
   return {
     isCompleting,
-    isEnabled: !!info?.oidcEnabled,
+    isEnabled: !isTauriPrototype && !!info?.oidcEnabled,
     isLocalLoginAllowed: !info?.oidcDisableLocalLogin,
     startLogin: startOidcLogin
   };

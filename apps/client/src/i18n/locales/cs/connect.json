@@ -14,6 +14,7 @@
   "connectError": "K serveru se připojit nepodařilo: {{message}}",
   "oidcBtn": "Přihlásit se přes SSO",
   "addToDesktopApp": "Přidat do desktopové aplikace",
+  "tauriFallback": "Otevřete aplikaci Sharkord pro Electron, přidejte {{server}} a přihlaste se v ní.",
   "oidcCompleting": "Dokončuje se přihlášení",
   "oidcError": {
     "access_denied": "Poskytovatel identity přihlášení odmítl.",

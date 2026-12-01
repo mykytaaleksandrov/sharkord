@@ -4,10 +4,17 @@ import {
   setPluginComponents
 } from '@/features/server/plugins/actions';
 import { getUrlFromServer } from '@/helpers/get-file-url';
+import { isTauriPrototype } from '@/helpers/tauri-prototype';
 import { memo, useCallback, useEffect } from 'react';
 
 const PluginsController = memo(() => {
   const fetchPlugins = useCallback(async () => {
+    if (isTauriPrototype) {
+      setPluginsLoading(false);
+
+      return;
+    }
+
     try {
       const response = await fetch(`${getUrlFromServer()}/plugin-components`);
 

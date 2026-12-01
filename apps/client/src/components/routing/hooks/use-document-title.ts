@@ -3,6 +3,10 @@ import {
   useServerName,
   useTotalUnreadCount
 } from '@/features/server/hooks';
+import {
+  isTauriPrototype,
+  setTauriWindowTitle
+} from '@/helpers/tauri-prototype';
 import { useEffect } from 'react';
 import { getDocumentTitle } from '../helpers';
 
@@ -12,7 +16,14 @@ const useDocumentTitle = () => {
   const unreadCount = useTotalUnreadCount();
 
   useEffect(() => {
-    document.title = getDocumentTitle(isConnected, serverName, unreadCount);
+    const title = getDocumentTitle(isConnected, serverName, unreadCount);
+    document.title = title;
+
+    if (isTauriPrototype) {
+      setTauriWindowTitle(title).catch((error: unknown) => {
+        console.error('Could not update the Tauri window title:', error);
+      });
+    }
   }, [isConnected, serverName, unreadCount]);
 };
 

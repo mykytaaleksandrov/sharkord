@@ -1,6 +1,13 @@
 import type { TFile } from '@sharkord/shared';
+import { tauriServerOrigin } from './tauri-prototype';
 
 const getHostFromServer = () => {
+  if (tauriServerOrigin) {
+    const { host } = new URL(tauriServerOrigin);
+
+    return host;
+  }
+
   if (import.meta.env.MODE === 'development') {
     return 'localhost:4991';
   }
@@ -9,6 +16,8 @@ const getHostFromServer = () => {
 };
 
 const getUrlFromServer = () => {
+  if (tauriServerOrigin) return tauriServerOrigin;
+
   if (import.meta.env.MODE === 'development') {
     return 'http://localhost:4991';
   }

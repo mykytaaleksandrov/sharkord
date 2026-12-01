@@ -6,6 +6,7 @@ import {
 } from '@/features/server/hooks';
 import { isOidcAutoRedirectSuppressed, startOidcLogin } from '@/helpers/oidc';
 import { getLocalStorageItem, LocalStorageKey } from '@/helpers/storage';
+import { isTauriPrototype } from '@/helpers/tauri-prototype';
 import { useEffect, useRef } from 'react';
 import { isHandlingOidcCallback, shouldAutoRedirectToOidc } from '../helpers';
 
@@ -18,7 +19,7 @@ const useOidcAutoRedirect = () => {
   const redirectAttempted = useRef(false);
 
   useEffect(() => {
-    if (redirectAttempted.current) return;
+    if (isTauriPrototype || redirectAttempted.current) return;
 
     const shouldRedirect = shouldAutoRedirectToOidc({
       isAppLoading,

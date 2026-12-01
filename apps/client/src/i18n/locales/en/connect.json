@@ -14,6 +14,7 @@
   "connectError": "Could not connect: {{message}}",
   "oidcBtn": "Sign in with SSO",
   "addToDesktopApp": "Add to desktop app",
+  "tauriFallback": "Open the Sharkord Electron app, add {{server}}, and sign in there.",
   "oidcCompleting": "Completing sign in",
   "oidcError": {
     "access_denied": "Your identity provider refused the sign in.",

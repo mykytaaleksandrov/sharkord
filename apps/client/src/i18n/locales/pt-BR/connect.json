@@ -14,6 +14,7 @@
   "connectError": "Não foi possível conectar: {{message}}",
   "oidcBtn": "Entrar com SSO",
   "addToDesktopApp": "Adicionar ao aplicativo desktop",
+  "tauriFallback": "Abra o aplicativo Sharkord para Electron, adicione {{server}} e faça login nele.",
   "oidcCompleting": "Concluindo o login",
   "oidcError": {
     "access_denied": "Seu provedor de identidade recusou o login.",

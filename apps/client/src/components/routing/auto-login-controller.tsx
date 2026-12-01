@@ -11,6 +11,7 @@ import {
   setLocalStorageItemBool,
   setSessionStorageItem
 } from '@/helpers/storage';
+import { isTauriPrototype } from '@/helpers/tauri-prototype';
 import { memo, useEffect, useRef } from 'react';
 
 const AutoLoginController = memo(() => {
@@ -22,6 +23,7 @@ const AutoLoginController = memo(() => {
 
   useEffect(() => {
     if (
+      isTauriPrototype ||
       isAppLoading ||
       isPluginsLoading ||
       isConnected ||

@@ -24,12 +24,15 @@ import { exposeLibs, exposeReact } from './helpers/exposes.ts';
 import { isDebug } from './helpers/is-debug.ts';
 import { reloadOnStaleChunk } from './helpers/reload-on-stale-chunk.ts';
 import { LocalStorageKey } from './helpers/storage.ts';
+import { isTauriPrototype } from './helpers/tauri-prototype.ts';
 import './index.css';
 
 reloadOnStaleChunk();
-exposeReact();
-exposeLibs();
-exposePluginStore();
+if (!isTauriPrototype) {
+  exposeReact();
+  exposeLibs();
+  exposePluginStore();
+}
 
 await i18nReady;
 

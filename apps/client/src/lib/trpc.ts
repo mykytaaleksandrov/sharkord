@@ -17,6 +17,7 @@ import {
   removeSessionStorageItem,
   SessionStorageKey
 } from '@/helpers/storage';
+import { isTauriPrototype } from '@/helpers/tauri-prototype';
 import { pushVoiceDebugEvent } from '@/helpers/voice-debug';
 import {
   DisconnectCode,
@@ -42,7 +43,9 @@ const isTerminalClose = (code: number) =>
   code === DisconnectCode.KICKED || code === DisconnectCode.BANNED;
 
 const initializeTRPC = (host: string) => {
-  const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+  const useSecureSocket =
+    isTauriPrototype || window.location.protocol === 'https:';
+  const protocol = useSecureSocket ? 'wss' : 'ws';
 
   wsClient = createWSClient({
     url: `${protocol}://${host}`,
