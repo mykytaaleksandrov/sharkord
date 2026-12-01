@@ -7,11 +7,23 @@ import pkg from './package.json';
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  const isTauri = mode === 'tauri';
+  const tauriServerOrigin = isTauri
+    ? env.SHARKORD_TAURI_SERVER_ORIGIN
+    : undefined;
+
+  if (isTauri && !tauriServerOrigin) {
+    throw new Error(
+      'Build the Tauri prototype with apps/desktop-tauri/build.ts'
+    );
+  }
 
   return {
     plugins: [react(), tailwindcss()],
     build: {
-      target: 'esnext'
+      target: 'esnext',
+      // worklet JavaScript must be served as a local asset under the Tauri CSP
+      assetsInlineLimit: isTauri ? 0 : undefined
     },
     resolve: {
       alias: {
@@ -19,7 +31,8 @@ export default defineConfig(({ mode }) => {
       }
     },
     define: {
-      VITE_APP_VERSION: JSON.stringify(pkg.version)
+      VITE_APP_VERSION: JSON.stringify(pkg.version),
+      VITE_TAURI_SERVER_ORIGIN: JSON.stringify(tauriServerOrigin ?? '')
     },
     server: {
       proxy: {

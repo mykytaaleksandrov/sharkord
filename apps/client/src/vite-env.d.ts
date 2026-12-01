@@ -32,6 +32,7 @@ declare global {
   }
 
   const VITE_APP_VERSION: string;
+  const VITE_TAURI_SERVER_ORIGIN: string;
 }
 
 // this provides type definitions for i18n setup

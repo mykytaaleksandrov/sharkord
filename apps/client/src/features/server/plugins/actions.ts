@@ -2,6 +2,7 @@ import { notifyPluginsSelector } from '@/features/app/selectors';
 import { store } from '@/features/store';
 import { logDebug } from '@/helpers/browser-logger';
 import { getPluginBundleUrl } from '@/helpers/get-plugin-bundle-url';
+import { isTauriPrototype } from '@/helpers/tauri-prototype';
 import { i18n } from '@/i18n';
 import { notify } from '@/lib/notifications';
 import {
@@ -92,6 +93,8 @@ const parsePluginPagesAndWarn = (pluginId: string, value: unknown) => {
 };
 
 export const loadPluginTabs = async (pluginId: string) => {
+  if (isTauriPrototype) return;
+
   const version = pluginVersionByIdSelector(store.getState(), pluginId);
 
   try {
@@ -112,6 +115,8 @@ export const loadPluginTabs = async (pluginId: string) => {
 
 export const processPluginComponents = async (pluginIds: string[]) => {
   const componentsMap: TPluginComponentsMap = {};
+  if (isTauriPrototype) return componentsMap;
+
   const tabsMap: TPluginTabsMap = {};
   const messageComponentsMap: TPluginMessageComponentsByPlugin = {};
   const pagesMap: TPluginPagesMap = {};

@@ -14,6 +14,7 @@ import {
   setLocalStorageItemBool,
   setSessionStorageItem
 } from '@/helpers/storage';
+import { isTauriPrototype, tauriServerOrigin } from '@/helpers/tauri-prototype';
 import { useForm } from '@/hooks/use-form';
 import { getDesktopAddServerLink, PluginSlot, TestId } from '@sharkord/shared';
 import {
@@ -45,7 +46,8 @@ const Connect = memo(() => {
   }>({
     identity: getLocalStorageItem(LocalStorageKey.IDENTITY) || '',
     password: '',
-    autoLogin: getLocalStorageItemBool(LocalStorageKey.AUTO_LOGIN)
+    autoLogin:
+      !isTauriPrototype && getLocalStorageItemBool(LocalStorageKey.AUTO_LOGIN)
   });
 
   const [loading, setLoading] = useState(false);
@@ -232,16 +234,18 @@ const Connect = memo(() => {
             </form>
           )}
 
-          <div
-            className="flex items-center gap-2 w-fit cursor-pointer"
-            data-testid={TestId.CONNECT_AUTO_LOGIN_SWITCH}
-            onClick={onAutoLoginToggle}
-          >
-            <Switch checked={values.autoLogin} />
-            <Label className="text-sm cursor-pointer">
-              {t('autoLoginLabel')}
-            </Label>
-          </div>
+          {!isTauriPrototype && (
+            <div
+              className="flex items-center gap-2 w-fit cursor-pointer"
+              data-testid={TestId.CONNECT_AUTO_LOGIN_SWITCH}
+              onClick={onAutoLoginToggle}
+            >
+              <Switch checked={values.autoLogin} />
+              <Label className="text-sm cursor-pointer">
+                {t('autoLoginLabel')}
+              </Label>
+            </div>
+          )}
 
           <div className="flex flex-col gap-2">
             {!window.isSecureContext && (
@@ -297,7 +301,13 @@ const Connect = memo(() => {
         </CardContent>
       </Card>
 
-      {!isDesktopApp() && (
+      {isTauriPrototype && (
+        <p className="max-w-sm text-center text-xs text-muted-foreground">
+          {t('tauriFallback', { server: tauriServerOrigin })}
+        </p>
+      )}
+
+      {!isTauriPrototype && !isDesktopApp() && (
         <a
           href={desktopLink}
           className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"

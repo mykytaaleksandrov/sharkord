@@ -24,6 +24,7 @@
     "@sharkord/shared": "workspace:*",
     "@sharkord/ui": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/api": "2.13.0",
     "@tiptap/core": "3.33.0",
     "@tiptap/extension-emoji": "3.33.0",
     "@tiptap/extension-link": "3.33.0",

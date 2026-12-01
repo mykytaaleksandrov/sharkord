@@ -1,3 +1,5 @@
+import { isTauriPrototype } from '@/helpers/tauri-prototype';
+
 type TWorkletLoaderOptions = {
   url: string;
   cacheName?: string;
@@ -24,7 +26,7 @@ const createWorkletLoader = ({
   const loadPromises = new WeakMap<BaseAudioContext, Promise<void>>();
 
   const getSourceUrl = (): Promise<string> => {
-    if (!cacheName) return Promise.resolve(url);
+    if (!cacheName || isTauriPrototype) return Promise.resolve(url);
 
     if (!sourceUrlPromise) {
       sourceUrlPromise = caches

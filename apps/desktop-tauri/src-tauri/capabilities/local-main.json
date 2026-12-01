@@ -1,0 +1,7 @@
+{
+  "identifier": "local-main",
+  "description": "Allow the bundled main webview to update its window caption.",
+  "local": true,
+  "webviews": ["main"],
+  "permissions": ["allow-set-window-title"]
+}
